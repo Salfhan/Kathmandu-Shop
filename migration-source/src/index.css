@@ -1368,3 +1368,12 @@ select:focus {
     gap: 15px;
   }
 }
+
+/* Promo-code controls remain reachable on narrow owner-panel screens. */
+.admin-tabs { flex-wrap: wrap; }
+.promo-create-form { margin: 18px 0 28px; padding: 18px; border: 1px solid #cbd5c2; background: #f5f8f1; }
+.promo-create-form .subhead { margin-top: 0; }
+.promo-code-row, .promo-usage-row { align-items: flex-start; }
+.promo-code-row > div, .promo-usage-row > div { min-width: 0; }
+.promo-code-row .text-action { flex: 0 0 auto; }
+@media (max-width: 620px) { .admin-tabs { gap: 4px; } .admin-tabs button { padding: 11px 9px; font-size: 9px; } .promo-create-form { padding: 14px; } }

@@ -131,6 +131,9 @@ function App() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [coOwnerEmail, setCoOwnerEmail] = useState('');
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [promoCodes, setPromoCodes] = useState<any[]>([]);
+  const [promoUsages, setPromoUsages] = useState<any[]>([]);
+  const [draftPromo, setDraftPromo] = useState({ code: '', discountType: 'percent', discountValue: '10', maxUses: '', expiresAt: '' });
   const [busy, setBusy] = useState(false);
 
   async function loadShop() {
@@ -405,6 +408,28 @@ function App() {
     catch (error) { setNotice(errorMessage(error, 'Could not load the team.')); }
   }
 
+  async function loadPromoCodes() {
+    try { const response = await api.get('/api/admin/promo-codes'); setPromoCodes(response.data.items || []); setPromoUsages(response.data.usages || []); }
+    catch (error) { setNotice(errorMessage(error, 'Could not load promo codes and usage.')); }
+  }
+
+  async function savePromoCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (staffRole?.role !== 'owner') { setNotice('Only the Owner can create promo codes.'); return; }
+    setBusy(true);
+    try {
+      await api.post('/api/admin/promo-codes', { ...draftPromo, code: draftPromo.code.trim().toUpperCase(), discountValue: Number(draftPromo.discountValue), maxUses: draftPromo.maxUses ? Number(draftPromo.maxUses) : null, expiresAt: draftPromo.expiresAt ? new Date(draftPromo.expiresAt).toISOString() : null });
+      setDraftPromo({ code: '', discountType: 'percent', discountValue: '10', maxUses: '', expiresAt: '' });
+      await loadPromoCodes(); setNotice('Promo code created and is ready for checkout.');
+    } catch (error) { setNotice(errorMessage(error, 'Could not create promo code.')); }
+    finally { setBusy(false); }
+  }
+
+  async function togglePromoCode(item: any) {
+    try { await api.put('/api/admin/promo-codes/' + item.id, { active: !item.active }); await loadPromoCodes(); setNotice(item.active ? 'Promo code deactivated.' : 'Promo code activated.'); }
+    catch (error) { setNotice(errorMessage(error, 'Could not update promo code.')); }
+  }
+
   async function inviteCoOwner(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
@@ -438,6 +463,7 @@ function App() {
       void loadAdminTopups();
       if (staffRole.role === 'owner' || staffRole.role === 'co-owner' || staffRole.role === 'admin') void loadAdminProducts();
       if (staffRole.role === 'owner' || staffRole.role === 'co-owner' || staffRole.role === 'admin') void loadTeam();
+      if (staffRole.role === 'owner' || staffRole.role === 'co-owner' || staffRole.role === 'admin') void loadPromoCodes();
     }
   }, [adminOpen, staffRole]);
 
@@ -845,16 +871,11 @@ function App() {
                 <span>SUBTOTAL</span>
                 <strong>{money(selected.price * quantity)}</strong>
               </div>
-              {promoCode.trim().toUpperCase() === 'KATHMANDU10' && (
-                <div className="total-line">
-                  <span>10% DISCOUNT</span>
-                  <strong>−{money(Math.round(selected.price * quantity * 0.1))}</strong>
-                </div>
-              )}
               <div className="total-line">
-                <span>TOTAL</span>
-                <strong>{money(promoCode.trim().toUpperCase() === 'KATHMANDU10' ? selected.price * quantity - Math.round(selected.price * quantity * 0.1) : selected.price * quantity)}</strong>
+                <span>ESTIMATED TOTAL BEFORE PROMO</span>
+                <strong>{money(selected.price * quantity)}</strong>
               </div>
+              <small className="fine-print">Any entered promo code is checked against the live promo rules when you place the order. The final discount and amount are calculated securely by the server.</small>
               <button className="primary-btn full" disabled={busy}>
                 Create order <ArrowRight size={16} />
               </button>
@@ -914,7 +935,7 @@ function App() {
             <div className="admin-tabs">
               {[
                 'orders', 'wallet',                  ...(staffRole?.role === 'owner' || staffRole?.role === 'co-owner' || staffRole?.role === 'admin'
-                  ? ['products', 'settings', 'team']
+                  ? ['products', 'promo-codes', 'settings', 'team']
                   : []),
                 ...(staffRole?.role === 'co-owner' ? ['co-owner'] : []),
               ].map(tab => (
@@ -923,7 +944,7 @@ function App() {
                   key={tab}
                   onClick={() => setAdminTab(tab)}
                 >
-                  {tab}
+                  {tab === 'promo-codes' ? 'Promo Codes' : tab}
                 </button>
               ))}
             </div>
@@ -1000,6 +1021,33 @@ function App() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {adminTab === 'promo-codes' && (staffRole?.role === 'owner' || staffRole?.role === 'co-owner' || staffRole?.role === 'admin') && (
+              <div className="admin-content promo-admin-content">
+                <h3>Promo code management</h3>
+                <p className="muted">Review every code and its recorded checkout usage. Only the Owner can create or activate/deactivate codes.</p>
+                {staffRole?.role === 'owner' && <form className="promo-create-form" onSubmit={savePromoCode}>
+                  <h3 className="subhead">Create a promo code</h3>
+                  <label>PROMO CODE</label>
+                  <input value={draftPromo.code} onChange={event => setDraftPromo({ ...draftPromo, code: event.target.value.toUpperCase().replace(/\s/g, '') })} minLength={3} maxLength={32} pattern="[A-Z0-9_-]{3,32}" placeholder="EXAMPLE10" required />
+                  <label>DISCOUNT TYPE</label>
+                  <select value={draftPromo.discountType} onChange={event => setDraftPromo({ ...draftPromo, discountType: event.target.value })}><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (KC)</option></select>
+                  <label>DISCOUNT VALUE {draftPromo.discountType === 'percent' ? '(1–100%)' : '(KC)'}</label>
+                  <input type="number" min="1" max={draftPromo.discountType === 'percent' ? 100 : 500000} step="1" value={draftPromo.discountValue} onChange={event => setDraftPromo({ ...draftPromo, discountValue: event.target.value })} required />
+                  <label>MAXIMUM USES (OPTIONAL)</label>
+                  <input type="number" min="1" step="1" value={draftPromo.maxUses} onChange={event => setDraftPromo({ ...draftPromo, maxUses: event.target.value })} placeholder="Unlimited" />
+                  <label>EXPIRY (OPTIONAL)</label>
+                  <input type="datetime-local" value={draftPromo.expiresAt} onChange={event => setDraftPromo({ ...draftPromo, expiresAt: event.target.value })} />
+                  <button className="primary-btn full" disabled={busy}>Create promo code <ArrowRight size={16} /></button>
+                </form>}
+                <h3 className="subhead">Active and past codes ({promoCodes.length})</h3>
+                {promoCodes.length === 0 ? <p className="muted">No promo codes created yet.</p> : promoCodes.map(item => <div className="admin-order promo-code-row" key={item.id}>
+                  <div><strong>{item.code}</strong><span>{item.discountType === 'percent' ? item.discountValue + '% off' : money(item.discountValue) + ' off'} · Used {item.usesCount || 0}{item.maxUses ? ' / ' + item.maxUses : ' times'}</span><small>{item.expiresAt ? 'Expires ' + new Date(item.expiresAt).toLocaleString() : 'No expiry'} · {item.active ? 'Active' : 'Inactive'}</small></div>
+                  {staffRole?.role === 'owner' && <button className="text-action" onClick={() => void togglePromoCode(item)}>{item.active ? 'Deactivate' : 'Activate'}</button>}
+                </div>)}
+                <h3 className="subhead">Recent promo usage ({promoUsages.length})</h3>
+                {promoUsages.length === 0 ? <p className="muted">No promo codes have been used yet.</p> : promoUsages.map(item => <div className="admin-order promo-usage-row" key={item.id}><div><strong>{item.code} · −{money(item.discountAmount)}</strong><span>{item.minecraftName} · {item.productName}</span><small>Order {item.orderId} · {new Date(item.createdAt).toLocaleString()}</small></div></div>)}
               </div>
             )}
             {adminTab === 'settings' && (

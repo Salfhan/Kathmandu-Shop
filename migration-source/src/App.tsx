@@ -477,7 +477,7 @@ function App() {
       <header className="header">
         <a className="brand" href="#top" aria-label="Kathmandu SMP home">
           <span className="brand-mark">
-            <img className="brand-logo" src="/resources/kathmandu-shop-logo.png?v=3" alt="" />
+            <img className="brand-logo" src="/resources/kathmandu-shop-logo.png?v=4" alt="" />
           </span>
           <span>
             <strong>KATHMANDU</strong>
@@ -783,7 +783,7 @@ function App() {
       <footer className="footer">
         <div className="brand footer-brand">
           <span className="brand-mark">
-            <img className="brand-logo" src="/resources/kathmandu-shop-logo.png?v=3" alt="" />
+            <img className="brand-logo" src="/resources/kathmandu-shop-logo.png?v=4" alt="" />
           </span>
           <span>
             <strong>KATHMANDU</strong>

@@ -85,7 +85,7 @@ export const api = {
    const row=await result<any>(supabase.from('shop_products').update(patch).eq('id',product[1]).select('id').maybeSingle());
    if(!row) raise({message:'Product not found.'}); return {data:{updated:true}};
   }
-  const promo=path.match(/^\\/api\\/admin\\/promo-codes\\/([^/]+)$/);
+  const promo=path.match(/^\/api\/admin\/promo-codes\/([^/]+)$/);
   if(promo) {
    const patch:any={}; if(typeof body.active==='boolean') patch.active=body.active;
    const row=await result<any>(supabase.from('shop_promo_codes').update(patch).eq('id',promo[1]).select('id').maybeSingle());

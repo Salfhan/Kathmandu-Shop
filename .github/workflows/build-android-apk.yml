@@ -44,6 +44,33 @@ jobs:
             npx cap add android
           fi
 
+      - name: Register Android OAuth deep link
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          activity = next((node for node in root.findall(".//activity") if node.get(ns + "name", "").endswith("MainActivity")), None)
+          if activity is None:
+              raise SystemExit("MainActivity not found in AndroidManifest.xml")
+          for item in activity.findall("intent-filter"):
+              data = item.find("data")
+              if data is not None and data.get(ns + "scheme") == "com.kathmandu.smp.shop":
+                  break
+          else:
+              intent = ET.SubElement(activity, "intent-filter")
+              ET.SubElement(intent, "action", {ns + "name": "android.intent.action.VIEW"})
+              ET.SubElement(intent, "category", {ns + "name": "android.intent.category.DEFAULT"})
+              ET.SubElement(intent, "category", {ns + "name": "android.intent.category.BROWSABLE"})
+              ET.SubElement(intent, "data", {ns + "scheme": "com.kathmandu.smp.shop", ns + "host": "auth", ns + "path": "/callback"})
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 

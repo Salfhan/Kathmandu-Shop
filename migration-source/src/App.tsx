@@ -45,6 +45,8 @@ type Order = {
   status: string;
   utr?: string;
   createdAt: string;
+  promoCode?: string | null;
+  discountAmount?: number;
 };
 type StaffRole = { role: string; scopes: string[] } | null;
 
@@ -962,6 +964,7 @@ function App() {
                         <strong>{order.productName}</strong>
                         <span>{order.edition || 'Java'} Edition · {order.minecraftName}</span>
                         <span>{money(order.total, order.currency || 'INR')}</span>
+                        {order.promoCode && <span className="promo-order-detail">Promo: <strong>{order.promoCode}</strong> · Discount: −{money(order.discountAmount || 0, order.currency || 'KC')}</span>}
                         <div className="admin-order-id">
                           <span>ORDER ID</span>
                           <code>{order.id}</code>

@@ -2,7 +2,7 @@ import { supabase, raise } from './supabase';
 
 const settingsFromDb = (x:any) => x ? ({serverName:x.server_name,serverAddress:x.server_address,upiId:x.upi_id,payeeName:x.payee_name,announcement:x.announcement,currency:x.currency}) : {};
 const productFromDb = (x:any) => ({id:x.id,name:x.name,category:x.category,description:x.description,price:x.price,active:x.active,featured:x.featured});
-const orderFromDb = (x:any) => ({id:x.id,edition:x.edition,minecraftName:x.minecraft_name,productName:x.product_name,quantity:x.quantity,total:x.total,currency:x.currency,status:x.status,utr:x.utr,createdAt:x.created_at});
+const orderFromDb = (x:any) => ({id:x.id,edition:x.edition,minecraftName:x.minecraft_name,productName:x.product_name,quantity:x.quantity,total:x.total,currency:x.currency,status:x.status,utr:x.utr,createdAt:x.created_at,promoCode:x.promo_code||null,discountAmount:Number(x.discount_amount||0)});
 const topupFromDb = (x:any) => ({id:x.id,userId:x.user_id,rupees:x.rupees,coins:x.coins,utr:x.utr,status:x.status,createdAt:x.created_at});
 const promoFromDb = (x:any) => ({id:x.id,code:x.code,discountType:x.discount_type,discountValue:Number(x.discount_value),active:x.active,maxUses:x.max_uses,usesCount:x.uses_count,expiresAt:x.expires_at,createdAt:x.created_at});
 const promoUsageFromDb = (x:any) => ({id:x.id,code:x.code,orderId:x.order_id,minecraftName:x.minecraft_name,productName:x.product_name,discountAmount:Number(x.discount_amount),createdAt:x.created_at});
